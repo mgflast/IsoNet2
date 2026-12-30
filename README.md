@@ -379,6 +379,13 @@ Once prediction is done, view your CTF-corrected, denoised, and missing-wedge-co
 ![](./IsoNet/tutorial_figures/corrected.png)
 **Fig. 4.** XY slices of HIV tomograms CTF-corrected, denoised, and missing-wedge corrected using _IsoNet2_ Refine.
 
+### 2.2.6 General pretrained model
+
+A general `isonet2-n2n` model is available [here](https://huggingface.co/mgflast/isonet2-general/resolve/main/isonet2_general_unet-medium_96_10A.pt) and can be used with `isonet.py predict` without any training. It is a single `unet-medium` network trained on even/odd tomograms (10 Å/px) from 42 datasets, 1,684 tomograms in total, of the [easymode](https://github.com/mgflast/easymode) training data collection. We used the Muon optimizer (20 epochs, learning rate 5e-3 decreasing to 5e-5) instead of AdamW. If you have no even/odd tomograms, use the full tomogram for both halves.
+
+![](./IsoNet/tutorial_figures/general_model.png)
+**Fig. 5.** Raw tomograms, output of a model trained on that dataset only (100 epochs, default AdamW settings), and output of the general model. The two HeLa columns are different subsets of EMPIAR-14181, each with its own model. None of these tomograms were used to train the general model.
+
 # 3. _IsoNet2_ Modules
 
 ## prepare_star
@@ -442,7 +449,7 @@ Entry point for _IsoNet2_ training. Use denoise for quicker noise-to-noise (n2n)
 - `with_preview` — Predict selected tomograms after each complete `save_interval` training block; optimizer/scheduler state resets between blocks. See [Training settings and workflow](#training-settings-and-workflow). Default: `True`.
 
 ![](./IsoNet/tutorial_figures/CTF_b_factor.png)
-Fig. 5. Effects of clip_first_peak_mode and bfactor on CTF.
+Fig. 6. Effects of clip_first_peak_mode and bfactor on CTF.
 
 ### Practical notes
 
@@ -530,7 +537,7 @@ Use refine for _IsoNet2_ missing-wedge correction (isonet2) or isonet2-n2n combi
 - `with_preview` — Predict selected tomograms after each complete `save_interval` training block; optimizer/scheduler state resets between blocks. See [Training settings and workflow](#training-settings-and-workflow). Default: `True`.
 
 ![](./IsoNet/tutorial_figures/CTF_b_factor.png)
-Fig. 5. Effects of clip_first_peak_mode and bfactor on CTF.
+Fig. 6. Effects of clip_first_peak_mode and bfactor on CTF.
 
 ### Neural network architectures (`arch`)
 
