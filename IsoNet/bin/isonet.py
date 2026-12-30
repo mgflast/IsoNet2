@@ -504,6 +504,7 @@ class ISONET:
                    batch_size = "auto", 
                    loss_func: str = "L2",
                    save_interval: int=10,
+                   optimizer: str="adamw",
                    learning_rate: float=3e-4,
                    learning_rate_min:float=3e-4,
                    mixed_precision: bool=True,
@@ -546,7 +547,8 @@ class ISONET:
                 FSC with clip_first_peak_mode=0. Set clip mode 0 explicitly for FSC.
                 Names are case-sensitive; see the documentation for details.
             save_interval: Epochs per preview block and checkpoint-copy interval; also scheduler T_max.
-            learning_rate: Initial AdamW learning rate.
+            optimizer: "adamw" or "muon". For muon, set learning_rate and learning_rate_min to 5e-3.
+            learning_rate: Initial learning rate.
             learning_rate_min: Cosine minimum; equal to learning_rate keeps the rate constant.
             mixed_precision: Use mixed precision to reduce GPU memory use.
             CTF_mode: "None" - no explicit CTF correction; "phase_only" - sign correction.
@@ -583,6 +585,7 @@ class ISONET:
             "acc_batches": acc_batches,
             "epochs": epochs,
             "steps_per_epoch":steps_per_epoch,
+            "optimizer":optimizer,
             "learning_rate":learning_rate,
             "cube_size": cube_size,
             "mw_weight": 0,
@@ -642,6 +645,7 @@ class ISONET:
                    input_column: str= 'rlnDeconvTomoName',
                    batch_size: int="auto", 
                    loss_func: str = "L2",
+                   optimizer: str="adamw",
                    learning_rate: float=3e-4,
                    save_interval: int=10,
                    learning_rate_min:float=3e-4,
@@ -695,7 +699,8 @@ class ISONET:
                 In network mode, recommended pairings are L2 with clip_first_peak_mode=1;
                 FSC with clip_first_peak_mode=0. Set clip mode 0 explicitly for FSC.
                 Names are case-sensitive; see the documentation for details.
-            learning_rate: Initial AdamW learning rate.
+            optimizer: "adamw" or "muon". For muon, set learning_rate and learning_rate_min to 5e-3.
+            learning_rate: Initial learning rate.
             save_interval: Epochs per preview block and checkpoint-copy interval; also scheduler T_max.
             learning_rate_min: Cosine minimum; equal to learning_rate keeps the rate constant.
             mw_weight: For isonet2-n2n, positive values select n2n_loss + mw_weight * mw_loss.
@@ -790,6 +795,7 @@ class ISONET:
             "acc_batches": acc_batches,
             "epochs": epochs,
             "steps_per_epoch":steps_per_epoch,
+            "optimizer":optimizer,
             "learning_rate":learning_rate,
             "cube_size": cube_size,
             "mw_weight": mw_weight,

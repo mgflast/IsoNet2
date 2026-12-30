@@ -429,11 +429,12 @@ Entry point for _IsoNet2_ training. Use denoise for quicker noise-to-noise (n2n)
 - `gpuID` — GPUs to use, e.g., `"0,1"`; omission uses all visible CUDA GPUs and respects `CUDA_VISIBLE_DEVICES`. See [Training settings and workflow](#training-settings-and-workflow). Default: `None`.
 - `highpassnyquist` — Wiener very-low-frequency cutoff as a fraction of Nyquist. Current training uses dataset default 0.02 rather than this CLI value; see [CTF handling](#ctf-handling-ctf_mode). Default: **0.02**.
 - `isCTFflipped` — Whether the supplied input tomograms are already phase flipped. Prevents another sign correction; distinct from amplitude deconvolution. Default: `False`.
-- `learning_rate` — Initial AdamW learning rate; see [Training settings and workflow](#training-settings-and-workflow) for the cosine schedule and preview-block resets. Default: **3e-4**.
+- `learning_rate` — Initial learning rate; see [Training settings and workflow](#training-settings-and-workflow) for the cosine schedule and preview-block resets. Default: **3e-4**.
 - `learning_rate_min` — Cosine-scheduler minimum. Equal to `learning_rate` by default, keeping the rate constant; see [Training settings and workflow](#training-settings-and-workflow). Default: **3e-4**.
 - `loss_func` — Training objective: `L2`, `L1`, `Huber`, or `FSC`. See [Loss functions](#loss-functions-loss_func) for definitions and training behavior. Default: `"L2"`.
 - `mixed_precision` — If True, uses float16/mixed precision to reduce VRAM and speed up training. Default: `True`.
 - `ncpus` — Number of CPUs to use for data processing. Default: **16**.
+- `optimizer` — `"adamw"` or `"muon"`; see [Training settings and workflow](#training-settings-and-workflow). Default: `"adamw"`.
 - `output_dir` — Directory to save trained model and results. Default: `"denoise"`.
 - `prev_tomo_idx` — Tomogram indices for previews, e.g., `"1,2,4"` or `"5-10,15"`. Used only when previews are enabled. Default: **1**.
 - `pretrained_model` — Checkpoint weights and model configuration to load. Optimizer/scheduler state is initialized afresh; repeat consistent training settings as explained in [Training settings and workflow](#training-settings-and-workflow). Default: `None`.
@@ -512,7 +513,7 @@ Use refine for _IsoNet2_ missing-wedge correction (isonet2) or isonet2-n2n combi
 - `highpassnyquist` — Wiener very-low-frequency cutoff as a fraction of Nyquist. Current training uses dataset default 0.02 rather than this CLI value; see [CTF handling](#ctf-handling-ctf_mode). Default: **0.02**.
 - `input_column` — Column name in STAR file to use as input tomograms. Default: `"rlnDeconvTomoName"`.
 - `isCTFflipped` — Whether the supplied input tomograms are already phase flipped. Prevents another sign correction; distinct from amplitude deconvolution. Default: `False`.
-- `learning_rate` — Initial AdamW learning rate; see [Training settings and workflow](#training-settings-and-workflow) for the cosine schedule and preview-block resets. Default: **3e-4**.
+- `learning_rate` — Initial learning rate; see [Training settings and workflow](#training-settings-and-workflow) for the cosine schedule and preview-block resets. Default: **3e-4**.
 - `learning_rate_min` — Cosine-scheduler minimum. Equal to `learning_rate` by default, keeping the rate constant; see [Training settings and workflow](#training-settings-and-workflow). Default: **3e-4**.
 - `loss_func` — Training objective: `L2`, `L1`, `Huber`, or `FSC`. See [Loss functions](#loss-functions-loss_func) for definitions and training behavior. Default: `"L2"`.
 - `method` — `isonet2` for single-map missing-wedge correction, or `isonet2-n2n` for paired-half correction and denoising. `auto` selects from STAR columns and requires an explicit choice when both full and half maps are present. Default: `"auto"`.
@@ -521,6 +522,7 @@ Use refine for _IsoNet2_ missing-wedge correction (isonet2) or isonet2-n2n combi
 - `ncpus` — Number of CPUs to use for data processing. Default: **16**.
 - `noise_level` — Added noise standard deviation in normalized intensity units, for single-map `isonet2` only. Keep 0 for paired-half training; see [Training settings and workflow](#training-settings-and-workflow). Default: **0**.
 - `noise_mode` — Simulated-noise reconstruction filter: `nofilter`, `ramp`, or `hamming`. Used for positive single-map noise augmentation; see [Training settings and workflow](#training-settings-and-workflow). Default: `"nofilter"`.
+- `optimizer` — `"adamw"` or `"muon"`; see [Training settings and workflow](#training-settings-and-workflow). Default: `"adamw"`.
 - `output_dir` — Directory to save trained model and results. Default: `"isonet_maps"`.
 - `prev_tomo_idx` — Tomogram indices for previews, e.g., `"1,2,4"` or `"5-10,15"`. Used only when previews are enabled. Default: **1**.
 - `pretrained_model` — Checkpoint weights and model configuration to load. Optimizer/scheduler state is initialized afresh; repeat consistent training settings as explained in [Training settings and workflow](#training-settings-and-workflow). Default: `None`.
@@ -743,9 +745,13 @@ With `with_preview=False`, one training call runs all requested epochs without p
 
 Each preview block invokes a new training call. Model weights and loss history carry forward, while the optimizer, learning-rate scheduler, and mixed-precision scaler are recreated. Preview blocks therefore affect optimization as well as output frequency.
 
+#### Optimizer (`optimizer`)
+
+`adamw` is the default. `muon` uses the [Muon](https://kellerjordan.github.io/posts/muon/) optimizer for the convolution kernels and can reach a similar result in fewer epochs. It needs a higher learning rate: use `--optimizer muon --learning_rate 5e-3 --learning_rate_min 5e-3`. Only `unet-medium` with `isonet2-n2n` has been tested with it.
+
 #### Learning rate (`learning_rate`, `learning_rate_min`)
 
-Training creates an AdamW optimizer at `learning_rate` and a cosine-annealing scheduler whose minimum is `learning_rate_min`. Both defaults are **3e-4**, so the default learning rate remains constant. A lower minimum enables a varying learning rate; for example, `learning_rate=3e-4` and `learning_rate_min=3e-5` define a tenfold range.
+Training creates an optimizer at `learning_rate` and a cosine-annealing scheduler whose minimum is `learning_rate_min`. Both defaults are **3e-4**, so the default learning rate remains constant. A lower minimum enables a varying learning rate; for example, `learning_rate=3e-4` and `learning_rate_min=3e-5` define a tenfold range.
 
 The scheduler's `T_max` is `save_interval`, not the total `epochs`. With previews enabled, each block starts a fresh optimizer and cosine schedule. Without previews, the scheduler continues through the whole training call: it reaches its minimum after `save_interval` epochs and can increase again if training continues beyond that point. Changing `save_interval` can therefore change the learning-rate trajectory even when previews are disabled.
 

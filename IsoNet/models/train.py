@@ -10,6 +10,7 @@ from IsoNet.utils.utils import debug_matrix
 import random
 from IsoNet.models.masked_loss import FSCLoss, masked_loss, apply_fourier_mask_to_tomo
 from IsoNet.utils.plot_metrics import plot_metrics
+from IsoNet.models.muon import Muon
 from IsoNet.utils.rotations import rotation_list, sample_rot_axis_and_angle, rotate_vol_around_axis_torch
 import torch.optim.lr_scheduler as lr_scheduler
 import shutil
@@ -112,7 +113,13 @@ def ddp_train(rank, world_size, port_number, model, train_dataset, training_para
                 torch.set_float32_matmul_precision('high')
                 model = torch.compile(model)
 
-    optimizer = torch.optim.AdamW(model.parameters(), lr=training_params['learning_rate'])
+    optimizer_name = training_params.get('optimizer', 'adamw')
+    if optimizer_name == 'adamw':
+        optimizer = torch.optim.AdamW(model.parameters(), lr=training_params['learning_rate'])
+    elif optimizer_name == 'muon':
+        optimizer = Muon(model, lr=training_params['learning_rate'])
+    else:
+        raise ValueError(f"Unknown optimizer: {optimizer_name}")
     scheduler = lr_scheduler.CosineAnnealingLR(optimizer, T_max=training_params['T_max'], eta_min=training_params['learning_rate_min'])
 
     loss_funcs = {"L2": nn.MSELoss(), "Huber": nn.HuberLoss(), "L1": nn.L1Loss(), "FSC": FSCLoss()}
